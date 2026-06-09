@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+dist/
+build/
+
+# Virtual environment
+.venv/
+.python-version
+
+# Package lock
+uv.lock
+
+# Twitch auth token (user-specific, never commit)
+token.json
+
+# Editor
+.vscode/
+.idea/

@@ -1,4 +1,7 @@
+import ctypes
 import random
+import shutil
+import subprocess
 import webbrowser
 
 from vod_cli.components.picker import run_picker
@@ -19,6 +22,27 @@ def _popout_url(channel: str) -> str:
         f"&quality=auto"
         f"&volume=0.17"
     )
+
+
+def _play_stream(channel: str) -> None:
+    """Stream in mpv abspielen (Fallback: Browser-Popout)."""
+    url = f"https://twitch.tv/{channel}"
+    mpv = shutil.which("mpv")
+    if not mpv:
+        webbrowser.open(_popout_url(channel), new=1)
+        return
+
+    user32 = ctypes.windll.user32
+    kernel32 = ctypes.windll.kernel32
+    kernel32.GetConsoleWindow.restype = ctypes.c_void_p
+    hwnd = kernel32.GetConsoleWindow()
+    if hwnd:
+        user32.ShowWindow(hwnd, 6)
+    try:
+        subprocess.call([mpv, url])
+    finally:
+        if hwnd:
+            user32.ShowWindow(hwnd, 9)
 
 
 def _twitch_search(engine: Engine, first: int = 20) -> None:
@@ -50,8 +74,8 @@ def _twitch_search(engine: Engine, first: int = 20) -> None:
         return
 
     ch = live[idx]
-    engine.console.print(f"\n[green]Öffne[/green] [bold]{ch.display_name}[/bold] im Browser...")
-    webbrowser.open(_popout_url(ch.broadcaster_login), new=1)
+    engine.console.print(f"\n[green]Starte[/green] [bold]{ch.display_name}[/bold] ...")
+    _play_stream(ch.broadcaster_login)
 
 
 def _twitch_subs(engine: Engine) -> None:
@@ -73,8 +97,8 @@ def _twitch_subs(engine: Engine) -> None:
         return
 
     stream = streams[idx]
-    engine.console.print(f"\n[green]Öffne[/green] [bold]{stream.user_name}[/bold] im Browser...")
-    webbrowser.open(_popout_url(stream.user_login), new=1)
+    engine.console.print(f"\n[green]Starte[/green] [bold]{stream.user_name}[/bold] ...")
+    _play_stream(stream.user_login)
 
 
 def _twitch_lucky(engine: Engine) -> None:
@@ -92,8 +116,8 @@ def _twitch_lucky(engine: Engine) -> None:
         return
 
     ch = random.choice(live)
-    engine.console.print(f"[green]Öffne[/green] [bold]{ch.display_name}[/bold] im Browser...")
-    webbrowser.open(_popout_url(ch.broadcaster_login), new=1)
+    engine.console.print(f"[green]Starte[/green] [bold]{ch.display_name}[/bold] ...")
+    _play_stream(ch.broadcaster_login)
 
 
 def run_app() -> None:

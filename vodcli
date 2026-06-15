@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -e
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+resolve_venv_paths() {
+    if [ -f "$DIR/.venv/Scripts/python.exe" ]; then
+        PYTHON="$DIR/.venv/Scripts/python.exe"
+        PIP="$DIR/.venv/Scripts/pip.exe"
+    else
+        PYTHON="$DIR/.venv/bin/python"
+        PIP="$DIR/.venv/bin/pip"
+    fi
+}
+
+resolve_venv_paths
+
+if [ ! -f "$PYTHON" ]; then
+    echo "[vodcli] Virtual environment not found. Creating..."
+
+    if command -v python3.13 &>/dev/null; then
+        PY_CMD="python3.13"
+    elif command -v python3 &>/dev/null; then
+        PY_CMD="python3"
+    else
+        PY_CMD="python"
+    fi
+
+    "$PY_CMD" -m venv "$DIR/.venv"
+    if [ $? -ne 0 ]; then
+        echo "[vodcli] Failed to create virtual environment."
+        echo "[vodcli] Make sure Python 3.13+ is installed."
+        exit 1
+    fi
+
+    resolve_venv_paths
+
+    echo "[vodcli] Installing dependencies..."
+    "$PIP" install rich
+    if [ $? -ne 0 ]; then
+        echo "[vodcli] Failed to install dependencies."
+        exit 1
+    fi
+
+    echo "[vodcli] Setup complete."
+fi
+
+exec "$PYTHON" "$DIR/main.py" "$@"
